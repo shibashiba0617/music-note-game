@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>楽譜読みゲーム</title>
+
+    <style>
+      body {
+        font-family: sans-serif;
+        text-align: center;
+        background: #f0f0f0;
+      }
+
+      svg {
+        background: white;
+        border: 2px solid #333;
+        margin-top: 20px;
+      }
+
+      button {
+        margin: 5px;
+        padding: 10px 20px;
+        font-size: 18px;
+        cursor: pointer;
+      }
+
+      #result {
+        font-size: 24px;
+        margin-top: 20px;
+        font-weight: bold;
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1>🎵 楽譜読みゲーム 🎵</h1>
+
+    <p>この音は何？</p>
+
+    <svg id="staff" width="500" height="220">
+      <!-- 五線 -->
+      <line x1="50" y1="60" x2="450" y2="60" stroke="black" />
+      <line x1="50" y1="80" x2="450" y2="80" stroke="black" />
+      <line x1="50" y1="100" x2="450" y2="100" stroke="black" />
+      <line x1="50" y1="120" x2="450" y2="120" stroke="black" />
+      <line x1="50" y1="140" x2="450" y2="140" stroke="black" />
+
+      <!-- ト音記号 -->
+      <text x="60" y="118" font-size="70">𝄞</text>
+
+      <!-- 音符 -->
+      <ellipse id="note" cx="250" cy="100" rx="12" ry="9" fill="black" />
+      <line
+        id="stem"
+        x1="262"
+        y1="100"
+        x2="262"
+        y2="50"
+        stroke="black"
+        stroke-width="2"
+      />
+    </svg>
+
+    <div id="buttons"></div>
+
+    <div id="result"></div>
+
+    <script>
+      const notes = [
+        // 低いド～
+        { name: "ド", y: 160 },
+        { name: "レ", y: 150 },
+        { name: "ミ", y: 140 },
+        { name: "ファ", y: 130 },
+        { name: "ソ", y: 120 },
+        { name: "ラ", y: 110 },
+        { name: "シ", y: 100 },
+        { name: "ド", y: 90 },
+
+        // さらに上
+        { name: "レ", y: 80 },
+        { name: "ミ", y: 70 },
+        { name: "ファ", y: 60 },
+        { name: "ソ", y: 50 },
+        { name: "ラ", y: 40 },
+        { name: "シ", y: 30 },
+        { name: "ド", y: 20 },
+      ];
+
+      let answer;
+      let previousIndex = -1;
+      let canAnswer = true;
+
+      const note = document.getElementById("note");
+      const stem = document.getElementById("stem");
+
+      function drawLedger(y) {
+        document.querySelectorAll(".ledger").forEach((e) => e.remove());
+
+        // 下の加線
+        if (y >= 150) {
+          addLedger(250, 140);
+        }
+
+        if (y >= 160) {
+          addLedger(250, 160);
+        }
+
+        // 上の加線
+        if (y <= 50) {
+          addLedger(250, 60);
+        }
+
+        if (y <= 30) {
+          addLedger(250, 40);
+        }
+
+        if (y <= 10) {
+          addLedger(250, 20);
+        }
+      }
+
+      function addLedger(x, y) {
+        const line = document.createElementNS(
+          "http://www.w3.org/2000/svg",
+          "line",
+        );
+        line.setAttribute("x1", x - 18);
+        line.setAttribute("x2", x + 18);
+        line.setAttribute("y1", y);
+        line.setAttribute("y2", y);
+        line.setAttribute("stroke", "black");
+        line.setAttribute("class", "ledger");
+
+        document.getElementById("staff").appendChild(line);
+      }
+
+      function nextQuestion() {
+        let index;
+        canAnswer = true;
+
+        // 前回と同じ問題にならないようにする
+        do {
+          index = Math.floor(Math.random() * notes.length);
+        } while (index === previousIndex);
+
+        previousIndex = index;
+        answer = notes[index];
+
+        note.setAttribute("cy", answer.y);
+
+        if (answer.y <= 100) {
+          // 高い音は左側に棒を下へ
+          stem.setAttribute("x1", 238);
+          stem.setAttribute("x2", 238);
+          stem.setAttribute("y1", answer.y);
+          stem.setAttribute("y2", answer.y + 50);
+        } else {
+          // 低い音は右側に棒を上へ
+          stem.setAttribute("x1", 262);
+          stem.setAttribute("x2", 262);
+          stem.setAttribute("y1", answer.y);
+          stem.setAttribute("y2", answer.y - 50);
+        }
+
+        drawLedger(answer.y);
+
+        document.getElementById("result").textContent = "";
+      }
+
+      function judge(name) {
+        if (!canAnswer) return;
+
+        canAnswer = false;
+
+        if (name == answer.name) {
+          document.getElementById("result").textContent = "⭕ 正解！";
+        } else {
+          document.getElementById("result").textContent =
+            "❌ 不正解！ 正解は「" + answer.name + "」";
+        }
+
+        setTimeout(nextQuestion, 1000);
+      }
+
+      const btns = document.getElementById("buttons");
+
+      ["ド", "レ", "ミ", "ファ", "ソ", "ラ", "シ"].forEach((n) => {
+        const b = document.createElement("button");
+        b.textContent = n;
+        b.onclick = () => judge(n);
+        btns.appendChild(b);
+      });
+
+      nextQuestion();
+
+      // キーボード対応
+      const keyMap = {
+        1: "ド",
+        2: "レ",
+        3: "ミ",
+        4: "ファ",
+        5: "ソ",
+        6: "ラ",
+        7: "シ",
+      };
+
+      document.addEventListener("keydown", function (event) {
+        const noteName = keyMap[event.key];
+
+        if (noteName) {
+          judge(noteName);
+        }
+      });
+    </script>
+  </body>
+</html>
